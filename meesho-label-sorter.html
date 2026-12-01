@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meesho Smart Label Sorter</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+:root{--bg:#14161a;--card:#1c1f25;--card2:#242830;--bd:#2f343d;--tx:#e6e8ec;--mu:#8b93a1;--pr:#3b82f6;--prh:#2563eb;--ok:#22c55e;--wa:#f59e0b;--er:#ef4444;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:1500px;margin:0 auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0 12px}
+h1{font-size:17px;margin:0}h1 small{color:var(--mu);font-weight:400;font-size:12px;display:block}
+h2{font-size:11px;letter-spacing:.08em;color:var(--mu);margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
+button,select,input{font:inherit;color:var(--tx)}
+.btn{background:var(--card2);border:1px solid var(--bd);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:34px;transition:.15s;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--pr)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.p{background:var(--pr);border-color:var(--pr);font-weight:600}.btn.p:hover:not(:disabled){background:var(--prh)}
+.btn.d:hover:not(:disabled){border-color:var(--er);color:var(--er)}
+#drop{border:1.5px dashed var(--bd);border-radius:10px;padding:18px;text-align:center;color:var(--mu);cursor:pointer}
+#drop.over{border-color:var(--pr);background:#1e2a3d}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--card2);border:1px solid var(--bd);border-radius:20px;padding:2px 4px 2px 10px;display:flex;gap:6px;align-items:center;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;max-width:220px;white-space:nowrap}.chip button{background:none;border:0;cursor:pointer;color:var(--mu);font-size:15px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg .btn.on{background:var(--pr);border-color:var(--pr)}
+#desc{color:var(--mu);margin-top:8px}
+.bar{height:6px;background:var(--card2);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--pr);width:0;transition:width .2s}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sp{flex:1}
+input[type=text],select{background:var(--card2);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;min-height:34px;min-width:0}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){#grid{grid-template-columns:repeat(4,1fr)}}@media(min-width:1000px){#grid{grid-template-columns:repeat(6,1fr)}}@media(min-width:1300px){#grid{grid-template-columns:repeat(7,1fr)}}
+.gh{grid-column:1/-1;font-weight:600;color:var(--pr);border-bottom:1px solid var(--bd);padding:6px 2px 3px;margin-top:6px}.gh small{color:var(--mu);font-weight:400}
+.pg{background:var(--card);border:1.5px solid var(--bd);border-radius:10px;padding:6px;position:relative;min-width:0}
+.pg.sel{border-color:var(--pr);background:#1b2536}.pg.bad{border-color:var(--wa)}
+.th{height:200px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;overflow:hidden;cursor:pointer}
+.th img{max-width:100%;max-height:100%;transition:transform .2s}
+.pg input{position:absolute;top:10px;left:10px;width:18px;height:18px;z-index:2}
+.meta{font-size:11px;color:var(--mu);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta b{color:var(--tx)}.meta2{font-size:12.5px;font-weight:600;margin-top:5px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}.gh label{display:flex;gap:8px;align-items:center;cursor:pointer}.gh input{width:17px;height:17px}
+.tag{position:absolute;top:10px;right:10px;background:#000a;border-radius:4px;padding:0 5px;font-size:11px}
+#modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:10px}
+#modal .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;width:min(900px,100%);max-height:100%;overflow:auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:720px){#modal .box{grid-template-columns:1.1fr 1fr}}
+#big{max-width:100%;max-height:70vh;background:#fff;border-radius:6px;display:block;margin:auto}
+.f{display:grid;gap:8px;align-content:start}.f label{display:grid;gap:2px;color:var(--mu);font-size:11px}
+#msg{color:var(--mu);margin:4px 0}.err{color:var(--er)}
+#sum span{margin-right:12px;color:var(--mu)}#sum b{color:var(--tx)}
+@media print{body{display:none}}
+</style></head><body><div class="wrap">
+<header><h1>Meesho Smart Label Sorter<small>Everything stays in your browser. Nothing is uploaded or stored.</small></h1>
+<button class="btn d" id="clear">Clear session</button></header>
+
+<div class="card"><div id="drop">Drop Meesho label PDFs here or <u>browse files</u><input id="file" type="file" accept="application/pdf,.pdf" multiple hidden></div>
+<div class="chips" id="chips"></div><div id="msg"></div><div class="bar" id="bar" hidden><i></i></div></div>
+
+<div class="card"><h2>SORT THE STACK BY</h2>
+<div class="seg" id="seg"></div><div id="desc"></div></div>
+
+<div class="card" id="work" hidden>
+<div id="sum"></div>
+<div class="row" style="margin:8px 0">
+<input type="text" id="q" placeholder="Search SKU, order, AWB, courier, colour, size" style="flex:1;min-width:180px">
+<select id="cf"></select></div>
+<div class="row" style="margin-bottom:10px">
+<b id="cnt"></b><button class="btn" id="all">Select all</button><span class="sp"></span>
+<button class="btn" id="orig">Restore order</button>
+<button class="btn" id="print">Print labels</button><button class="btn p" id="dl">Merge &amp; Download</button></div>
+<div id="grid"></div></div>
+
+<div id="modal"><div class="box"><div><canvas id="big"></canvas>
+<div class="row" style="justify-content:center;margin-top:8px"><button class="btn" id="mp">‹ Prev</button><span id="mn"></span><button class="btn" id="mx">Next ›</button></div></div>
+<div class="f" id="form"></div></div></div>
+</div>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $=s=>document.querySelector(s);
+const MODES={cs:["Courier, then SKU","One pile per courier, each in picking order, with the multi-quantity orders last."],sku:["SKU","Group all labels by SKU, regardless of courier."],color:["Colour","Group labels by product colour."],size:["Size","Group labels by product size."]};
+const S={files:[],pages:[],mode:"cs",sel:new Set(),hist:[],fut:[],q:"",cf:"",cur:null,seq:0};
+const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:"base"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COURIERS=[["Delhivery",/delhivery/i],["Valmo",/valmo/i],["Shadowfax",/shadowfax/i],["Ecom Express",/ecom\s*express/i],["Xpress Bees",/xpress\s*bees/i],["Ekart",/ekart/i],["DTDC",/dtdc/i],["Blue Dart",/blue\s*dart/i],["India Post",/india\s*post/i]];
+
+/* ---------- parsing ---------- */
+function parsePage(it){
+  const o={courier:"",sku:"",size:"",qty:0,color:"",orderNo:"",awb:"",dest:""},txt=it.map(i=>i.s).join(" ");
+  for(const[n,r]of COURIERS)if(r.test(txt)){o.courier=n;break}
+  /* Product Details strip: read by column position (header x), so SKUs like "A9 FRAME HOOK - 20" stay whole */
+  const hs=it.find(i=>/^sku$/i.test(i.s));
+  if(hs){
+    const same=r=>it.find(i=>r.test(i.s)&&Math.abs(i.y-hs.y)<4&&i.x>hs.x),H=[hs,same(/^size$/i),same(/^qty$/i),same(/^colou?r$/i),same(/^order/i)];
+    if(H.every(Boolean)){
+      const xs=H.map(h=>h.x-6),ti=it.find(i=>/tax\s*invoice/i.test(i.s)&&i.y<hs.y),stop=ti?ti.y+8:hs.y-70,cols=[[],[],[],[],[]];
+      for(const i of it){if(i.y>=hs.y-2||i.y<=stop)continue;let k=0;xs.forEach((x,j)=>{if(i.x>=x)k=j});cols[k].push(i)}
+      const c=cols.map((a,k)=>a.sort((u,v)=>Math.round(v.y/3)-Math.round(u.y/3)||u.x-v.x).map(i=>i.s).join(k==4?"":" ").replace(/\s+/g," ").trim());
+      o.sku=c[0];o.size=c[1];o.qty=parseInt(c[2])||0;o.color=c[3];o.orderNo=c[4]}}
+  if(!/^\d+(_\d+)?$/.test(o.orderNo)){const m=txt.match(/\b\d{15,}_\d+\b/);o.orderNo=m?m[0]:""}
+  const a=txt.replace(o.orderNo,"").match(/\b(?:VL|SF|DEL)[A-Z0-9]{8,}\b|\b\d{11,16}\b/);if(a)o.awb=a[0];
+  return o}
+const status=p=>p.courier&&p.sku&&p.size&&p.qty&&p.color?"success":(p.sku||p.courier?"partial":"failed");
+async function pageItems(pg){const tc=await pg.getTextContent();return tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}))}
+
+/* ---------- upload ---------- */
+async function addFiles(list){
+  const fs=[...list].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));
+  if(fs.length<list.length)msg("Skipped non-PDF files.",1);
+  let total=0,done=0;const jobs=[];
+  for(const f of fs){
+    try{
+      const bytes=new Uint8Array(await f.arrayBuffer());
+      const pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
+      const fo={name:f.name,bytes,pdf,n:pdf.numPages};S.files.push(fo);jobs.push(fo);total+=pdf.numPages;
+    }catch(e){msg(f.name+": "+(e.name==="PasswordException"?"password-protected PDF, not supported.":"could not be read (corrupted?)."),1)}}
+  $("#bar").hidden=false;
+  for(const fo of jobs)for(let n=1;n<=fo.n;n++){
+    const p={id:"p"+(++S.seq),file:fo,name:fo.name,pn:n,order:S.seq,rot:0,del:false,thumb:null,courier:"",sku:"",size:"",qty:0,color:"",orderNo:"",awb:"",st:"failed"};
+    try{Object.assign(p,parsePage(await pageItems(await fo.pdf.getPage(n))))}catch(e){}
+    p.st=status(p);S.pages.push(p);done++;
+    $("#bar i").style.width=(done/total*100)+"%";msg(`Processing labels... ${done} / ${total} pages`);
+    if(done%5==0){await new Promise(r=>setTimeout(r));render()}}
+  $("#bar").hidden=true;S.hist=[];S.fut=[];
+  const bad=S.pages.filter(p=>!p.del&&p.st!=="success").length;
+  msg(`${done} pages added.`+(bad?` ${bad} need review (no OCR: use the edit dialog to fix them).`:""));render()}
+function msg(t,e){const m=$("#msg");m.textContent=t;m.className=e?"err":""}
+
+/* ---------- sorting ---------- */
+const SZ={xs:0,s:1,m:2,l:3,xl:4,xxl:5,"2xl":5,"3xl":6,"4xl":7,"free size":50,free:50};
+const sizeKey=s=>{s=(s||"").trim().toLowerCase();if(!s)return[999,""];if(s in SZ)return[SZ[s],""];if(/^\d+$/.test(s))return[100+ +s,""];return[200,s]};
+const colKey=c=>(c||"").trim().toLowerCase().replace(/\s+/g," ");
+function sorted(list){
+  const a=list.map((p,i)=>({p,i})),m=S.mode;
+  const multi=p=>p.qty>1?1:0,blank=(x,y)=>(!x)-(!y);
+  const cmp={
+    cs:(x,y)=>blank(x.courier,y.courier)||nat(x.courier,y.courier)||multi(x)-multi(y)||blank(x.sku,y.sku)||nat(x.sku,y.sku),
+    sku:(x,y)=>blank(x.sku,y.sku)||nat(x.sku,y.sku),
+    color:(x,y)=>blank(x.color,y.color)||nat(colKey(x.color),colKey(y.color)),
+    size:(x,y)=>{const a=sizeKey(x.size),b=sizeKey(y.size);return a[0]-b[0]||nat(a[1],b[1])},
+    orig:(x,y)=>x.order-y.order}[m];
+  return a.sort((u,v)=>cmp(u.p,v.p)||u.i-v.i).map(o=>o.p)}
+const gkey=p=>S.mode==="cs"?(p.courier||"Unknown courier"):S.mode==="sku"?(p.sku||"No SKU"):S.mode==="color"?(p.color||"No colour"):S.mode==="size"?(p.size||"No size"):"";
+const gid=p=>gkey(p).trim().toLowerCase().replace(/\s+/g," ");
+const lab=p=>S.mode==="color"?p.color:S.mode==="size"?p.size:p.sku;
+function view(){
+  let v=sorted(S.pages.filter(p=>!p.del));
+  const q=S.q.toLowerCase();
+  if(q)v=v.filter(p=>[p.sku,p.orderNo,p.awb,p.courier,p.color,p.size].join(" ").toLowerCase().includes(q));
+  if(S.cf==="__r")v=v.filter(p=>p.st!=="success");else if(S.cf)v=v.filter(p=>p.courier===S.cf);
+  return v}
+
+/* ---------- history ---------- */
+
+/* ---------- render ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);thumb(e.target.dataset.id)}}),{rootMargin:"300px"});
+async function thumb(id){
+  const p=S.pages.find(x=>x.id===id);if(!p||p.thumb||!p.file.pdf)return;
+  try{const pg=await p.file.pdf.getPage(p.pn),vp=pg.getViewport({scale:.7}),c=document.createElement("canvas");
+    c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    p.thumb=await new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),"image/jpeg",.8));c.width=c.height=0;
+    const im=document.querySelector(`.th[data-id="${id}"]`);if(im)im.innerHTML=`<img src="${p.thumb}">`}catch(e){}}
+function render(){
+  $("#work").hidden=!S.pages.length;
+  $("#chips").innerHTML=S.files.map((f,i)=>`<div class="chip"><span title="${esc(f.name)}">${esc(f.name)} (${f.n})</span><button data-rm="${i}">×</button></div>`).join("");
+  $("#seg").innerHTML=Object.entries(MODES).map(([k,v])=>`<button class="btn ${S.mode===k?"on":""}" data-m="${k}">${v[0]}</button>`).join("");
+  $("#desc").textContent=MODES[S.mode]?.[1]||"Original upload order.";
+  const act=S.pages.filter(p=>!p.del),v=view();
+  const couriers=[...new Set(act.map(p=>p.courier).filter(Boolean))].sort(nat);
+  $("#cf").innerHTML=`<option value="">All couriers</option>`+couriers.map(c=>`<option ${S.cf===c?"selected":""}>${esc(c)}</option>`).join("")+`<option value="__r" ${S.cf==="__r"?"selected":""}>Needs review</option>`;
+  const ok=act.filter(p=>p.st==="success").length;
+  $("#sum").innerHTML=`<span>Total pages <b>${act.length}</b></span><span>Couriers <b>${couriers.length}</b></span><span>Unique SKUs <b>${new Set(act.map(p=>p.sku).filter(Boolean)).size}</b></span><span>Extracted <b>${ok}</b></span><span>Needs review <b>${act.length-ok}</b></span>`;
+  $("#cnt").textContent=`${v.length} pages`+(S.sel.size?` · ${S.sel.size} selected`:"");
+  $("#dl").textContent=S.sel.size?`Merge & Download (${S.sel.size})`:"Merge & Download";$("#print").textContent=S.sel.size?`Print labels (${S.sel.size})`:"Print labels";
+  let h="",last=null;
+  v.forEach((p,i)=>{
+    const g=gid(p);if(g!==last&&S.mode!=="orig"){last=g;const mem=v.filter(x=>gid(x)===g);h+=`<div class="gh"><label><input type="checkbox" data-g="${esc(g)}" ${mem.every(x=>S.sel.has(x.id))?"checked":""}> ${esc(gkey(p))} <small>· ${mem.length} labels · tick to select all</small></label></div>`}
+    h+=`<div class="pg ${S.sel.has(p.id)?"sel":""} ${p.st!=="success"?"bad":""}"><input type="checkbox" data-s="${p.id}" ${S.sel.has(p.id)?"checked":""}>
+    <span class="tag">${i+1}${p.qty>1?" · ×"+p.qty:""}</span>
+    <div class="th" data-id="${p.id}" data-o="${p.id}">${p.thumb?`<img src="${p.thumb}">`:"…"}</div>
+    <div class="meta2">${esc(lab(p)||"Not found")}</div>
+    <div class="meta" title="${esc(p.name)}">${esc(p.name)} · p${p.pn}</div></div>`});
+  $("#grid").innerHTML=h;
+  document.querySelectorAll(".th").forEach(el=>{if(!el.querySelector("img"))io.observe(el)})}
+
+/* ---------- export / print ---------- */
+async function build(list){
+  const out=await PDFLib.PDFDocument.create(),cache=new Map();
+  for(const p of list){
+    try{let s=cache.get(p.file);if(!s){s=await PDFLib.PDFDocument.load(p.file.bytes,{ignoreEncryption:true});cache.set(p.file,s)}
+      const[pg]=await out.copyPages(s,[p.pn-1]);pg.setRotation(PDFLib.degrees(((pg.getRotation().angle+p.rot)%360+360)%360));out.addPage(pg)}
+    catch(e){throw new Error(`Could not merge ${p.name} page ${p.pn}.`)}}
+  return out.save()}
+const targets=()=>{const v=view();return S.sel.size?v.filter(p=>S.sel.has(p.id)):v};
+async function download(){
+  const l=targets();if(!l.length)return;msg("Building PDF...");
+  try{const bytes=await build(l),d=await claude?.use?.("downloads");
+    const name=`Meesho_Sorted_Labels_${new Date().toISOString().slice(0,10)}.pdf`;
+    if(!d){msg("Download is not available in this view. Open the artifact in claude.ai to save.",1);return}
+    await d.save({filename:name,data:new Blob([bytes],{type:"application/pdf"})});msg(`Exported ${l.length} pages.`)}
+  catch(e){msg(e.code==="declined"?"Download cancelled.":e.message||"Export failed.",1)}}
+async function print(){
+  const l=targets();if(!l.length)return;
+  if(!confirm(`Print ${l.length} label page(s) in the current order? Choose "Actual size" / 100% in the print dialog.`))return;
+  try{const bytes=await build(l),url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+    const f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0";f.src=url;
+    f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.open(url)}};
+    document.body.appendChild(f);setTimeout(()=>{f.remove();URL.revokeObjectURL(url)},120000)}
+  catch(e){msg(e.message,1)}}
+
+/* ---------- modal ---------- */
+async function openM(id){
+  S.cur=id;const v=view(),i=v.findIndex(p=>p.id===id),p=v[i];if(!p)return;
+  $("#modal").style.display="flex";$("#mn").textContent=`${i+1} / ${v.length}`;
+  $("#form").innerHTML=`<b>${esc(p.name)} · page ${p.pn}</b><span style="color:var(--mu)">Order ${esc(p.orderNo||"?")} · AWB ${esc(p.awb||"?")} · ${p.st}</span>`+
+  ["courier","sku","size","qty","color"].map(k=>`<label>${k}<input type="text" data-k="${k}" value="${esc(p[k])}"></label>`).join("")+`<button class="btn p" id="save">Save corrections</button><button class="btn" id="mx2">Close</button>`;
+  const pg=await p.file.pdf.getPage(p.pn),vp=pg.getViewport({scale:1.4,rotation:pg.rotate}),c=$("#big");
+  c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}
+function step(d){const v=view(),i=v.findIndex(p=>p.id===S.cur);if(v[i+d])openM(v[i+d].id)}
+
+/* ---------- events ---------- */
+$("#drop").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+$("#drop").ondragover=e=>{e.preventDefault();$("#drop").classList.add("over")};
+$("#drop").ondragleave=()=>$("#drop").classList.remove("over");
+$("#drop").ondrop=e=>{e.preventDefault();$("#drop").classList.remove("over");addFiles(e.dataTransfer.files)};
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.dataset.m){S.mode=t.dataset.m;render()}
+  else if(t.dataset.rm!==undefined){const f=S.files.splice(+t.dataset.rm,1)[0];S.pages=S.pages.filter(p=>{if(p.file===f){if(p.thumb)URL.revokeObjectURL(p.thumb);S.sel.delete(p.id);return false}return true});f.pdf.destroy();S.hist=[];S.fut=[];render()}
+  else if(t.closest(".th")&&t.closest(".th").dataset.o)openM(t.closest(".th").dataset.o);
+});
+$("#grid").onchange=e=>{const t=e.target;
+  if(t.dataset.g!==undefined)view().filter(p=>gid(p)===t.dataset.g).forEach(p=>t.checked?S.sel.add(p.id):S.sel.delete(p.id));
+  else if(t.dataset.s)t.checked?S.sel.add(t.dataset.s):S.sel.delete(t.dataset.s);else return;render()};
+$("#all").onclick=()=>{const v=view();if(S.sel.size===v.length)S.sel.clear();else v.forEach(p=>S.sel.add(p.id));render()};
+$("#q").oninput=e=>{S.q=e.target.value;render()};$("#cf").onchange=e=>{S.cf=e.target.value;render()};
+$("#orig").onclick=()=>{S.mode="orig";render()};
+$("#dl").onclick=download;$("#print").onclick=print;
+$("#clear").onclick=()=>{S.pages.forEach(p=>p.thumb&&URL.revokeObjectURL(p.thumb));S.files.forEach(f=>f.pdf.destroy());Object.assign(S,{files:[],pages:[],sel:new Set(),hist:[],fut:[],q:"",cf:"",cur:null});$("#q").value="";msg("");render()};
+$("#mp").onclick=()=>step(-1);$("#mx").onclick=()=>step(1);
+$("#modal").onclick=e=>{if(e.target.id==="modal"||e.target.id==="mx2")$("#modal").style.display="none";
+  if(e.target.id==="save"){const p=S.pages.find(x=>x.id===S.cur);document.querySelectorAll("#form [data-k]").forEach(i=>{p[i.dataset.k]=i.dataset.k==="qty"?(+i.value||0):i.value.trim()});p.st=status(p);render();$("#modal").style.display="none"}};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")$("#modal").style.display="none";
+  else if($("#modal").style.display==="flex"&&!/INPUT/.test(e.target.tagName)){if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)}});
+render();
+</script></body></html>
